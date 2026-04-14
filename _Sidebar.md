@@ -10,5 +10,7 @@
 * [[Python]]
 * [[Batch]]
 * [[Compiling]]
+# Why use bfloat16
+* [[Why bf16]]
 # Purpose of repo
 * [[Purpose]]
