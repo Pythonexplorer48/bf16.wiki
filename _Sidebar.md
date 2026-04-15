@@ -10,6 +10,8 @@
 * [[Python]]
 * [[Batch]]
 * [[Compiling]]
+# Installation
+* [[Installing bf16]]
 # Why use bfloat16
 * [[Why bf16]]
 # Purpose of repo
