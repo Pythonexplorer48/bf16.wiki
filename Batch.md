@@ -1,5 +1,5 @@
 # What is the batch?
-Well a batch compiles if you want to learn more about that goto [[compiling]]
+Well a batch compiles if you want to learn more about that goto [[Compiling]]
 ## The code behind the scenes
 some of this code revealed a project I'm working on so here is the code without revealing my project
 ```batch
