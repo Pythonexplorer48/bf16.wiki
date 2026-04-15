@@ -60,6 +60,6 @@ Activate the venv
 .venv\Scripts\Activate.ps1
 install bf16
 ```powershell
-uv pip install bf16
+uv pip install bf16 --system
 ```
 that is every way to install bf16 python package
