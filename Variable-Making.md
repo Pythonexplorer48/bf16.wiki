@@ -17,7 +17,7 @@ based off how you called it this is how you make the variable.
 * import bf16
 ```python
 import bf16
-myBfloat16 = bf16.bfloat16(3.14159) #This does the bf16 and sets the value to 3.14159 which gets converted to bfloat16 which has the result 3.14
+myBfloat16 = bf16.bfloat16(3.14159) #This does the bf16 and sets the value to 3.14159 which gets converted to bfloat16 which has the result 3.140625
 ```
 ***
 * import bf16 as bf
