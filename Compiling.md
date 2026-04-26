@@ -1,24 +1,31 @@
-# How does the package's compiling work to get the dll
-Well first lets start off with the actual code of bf16.dll
-## Dll code
-I can't actually give you the dll code because of the raw bytes which show as null though with the right tools by downloading the package you can see the dll code
-## The compilation process
-well the comp.bat is short for compile.bat which means thats what compiles it points to golink and nasm.exe and uses those to compile it into the dll you have comp.bat is a very big part of it however golink.exe and nasm.exe are a big part of it to
-## hidden dll text thats kinda cool
-* **MZ, L!This program cannot be run in DOS mode.**  
-This is the **DOS Stub**. The `MZ` stands for Mark Zbikowski (one of the original designers of MS-DOS). It’s a legacy header that tells old 16-bit systems that this is a modern Windows file and it can't run in an ancient DOS environment.
+# DLL Compilation & Binary Structure
 
-* **.text, .edata, .reloc**  
-These are **Section Headers**. 
-    * **.text**: This is the actual executable assembly code you wrote.
-    * **.edata**: This is the **Export Data** section. It’s the "map" that tells Python exactly where to find functions like `p` and `m` inside the DLL.
-    * **.reloc**: Short for **Base Relocation**. This helps Windows load the DLL into a different part of the computer's memory if the primary spot is already taken.
+In version 1.0.5, the compilation process was overhauled to move from NASM/GoLink to **FASM** (Flat Assembler). This allowed us to shrink the DLL to exactly **1.00 KB** by manually defining the internal structure of the file.
 
-* **a, c, f, m, n, p, q, r, s, v, x**  
-These are your **Export Symbols**. Because you used the `/export` flag in `comp.bat`, the names of your functions are saved as plain text inside the DLL. This is exactly how `ctypes` in Python is able to look at the DLL and say, "I found the function named `p`!"
+## The Compilation Process
+The `comp.bat` file is the heart of the build process. Unlike the old version that required a separate Linker (GoLink), the new process is a "single-pass" build.
 
-* **GoLink (www.GoDevTool.com)**  
-This is a **Linker Signature**. Many linkers leave a small "watermark" or credit in the binary they create. It doesn't affect the speed of your code; it's just a sign that GoLink was the tool that stitched the assembly into a working DLL.
+*   **FASM**: Instead of just turning code into an object file, FASM is instructed to build the final **PE64 DLL** directly.
+*   **No Linker Needed**: By using the `format PE64 DLL` and `data export` directives inside the assembly source, we eliminated the need for `golink.exe`. This removed all the extra "bloat" and watermarks that linkers usually add.
 
-* **bf16.dll**  
-This is the **Internal Name**. The DLL stores its own filename inside its header so that if you ever rename the file to `something_else.dll`, Windows still knows what its original identity was.
+## Binary Anatomy (Hidden DLL Text)
+If you open `bf16.dll` in a Hex Editor or a text viewer, you will see specific technical markers. Because we hand-crafted the headers in FASM, every byte has a purpose.
+
+### 1. The Headers
+*   **MZ**: This is the **DOS Header**. It stands for Mark Zbikowski (a designer of MS-DOS). It remains for legacy compatibility, ensuring Windows recognizes the file as a valid executable.
+*   **PE**: This identifies the file as a **Portable Executable**, the standard format for modern 64-bit Windows binaries.
+
+### 2. Section Headers
+*   **.text**: This is the "Code Section." It contains the raw x64 Assembly instructions for your math functions (`addss`, `cvtsd2ss`, etc.).
+*   **export**: In v1.0.5, we combined the export data directly into the binary structure. This is the "map" that tells the Python `CFFI` bridge exactly where functions like `p` (plus) and `m` (multiply) live.
+
+### 3. Export Symbols
+*   **a, c, f, m, n, p, r, s, v, x**: These are the **Export Symbols**. These names are stored as plain text inside the DLL's Export Directory. This is how Python is able to find the functions by name when you call `l.p(s.d, g(o))`.
+
+## Why 1.00 KB?
+By switching to FASM, we achieved "Binary Perfection":
+1.  **Removed Linker Watermarks**: We removed the "GoLink" signatures and other unnecessary metadata.
+2.  **Section Merging**: We minimized the alignment padding between the code and the data.
+3.  **No DOS Stub**: We kept the DOS header to its absolute minimum size.
+
+The result is a high-performance math library that is as small as a single text file but runs at the full speed of your CPU.
