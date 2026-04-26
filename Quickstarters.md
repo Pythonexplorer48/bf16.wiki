@@ -14,4 +14,4 @@ b = bfloat16(2.25)
 
 # Perform math
 print(f"Addition: {a + b}")       # Output: 3.75
-print(f"Multiplication: {a * b}") # Output: 3.38 (approx due to precision)
+print(f"Multiplication: {a * b}") # Output: 3.375
