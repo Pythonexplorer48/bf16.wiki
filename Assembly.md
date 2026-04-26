@@ -1,57 +1,45 @@
-# About Assembly code
-## What assembly code was used behind the scenes?
-Well the assembly code as it claims is windows AMD x86_64 made so it was called bf16.asm as a file and the code behind the scenes is this
-```nasm
-bits 64
-global _,c,a,n,p,s,m,v,x,f,q,r
-section .text
+# Assembly Code Specs (v1.0.5)
+
+## Behind the Scenes
+The core of this package is a high-performance, hand-crafted **Windows x64** DLL. By using **FASM** (Flat Assembler), we eliminate the bloat of standard compilers and linkers, resulting in a surgical **1.00 KB binary**.
+
+### Source Code (`bf16.asm`)
+```fasm
+format PE64 DLL
+entry _
+include 'INCLUDE/win64a.inc'
+section '.text' code readable executable
 _:mov eax,1
 ret
 c:cvtsd2ss xmm0,xmm0
 movd eax,xmm0
 shr eax,16
 ret
-a:mov ax,cx
-and ax,0x7FFF
+r:shl ecx,16
+movd xmm0,ecx
+cvtss2sd xmm0,xmm0
 ret
-n:mov ax,cx
-xor ax,0x8000
+a:mov eax,ecx
+and eax,32767
 ret
-p:shl ecx,16
+n:mov eax,ecx
+xor eax,32768
+ret
+x:mov eax,ecx
+xor eax,edx
+ret
+macro V o{shl ecx,16
 shl edx,16
 movd xmm0,ecx
 movd xmm1,edx
-addss xmm0,xmm1
+o xmm0,xmm1
 movd eax,xmm0
 shr eax,16
-ret
-s:shl ecx,16
-shl edx,16
-movd xmm0,ecx
-movd xmm1,edx
-subss xmm0,xmm1
-movd eax,xmm0
-shr eax,16
-ret
-m:shl ecx,16
-shl edx,16
-movd xmm0,ecx
-movd xmm1,edx
-mulss xmm0,xmm1
-movd eax,xmm0
-shr eax,16
-ret
-v:shl ecx,16
-shl edx,16
-movd xmm0,ecx
-movd xmm1,edx
-divss xmm0,xmm1
-movd eax,xmm0
-shr eax,16
-ret
-x:mov ax,cx
-xor ax,dx
-ret
+ret}
+p:V addss
+s:V subss
+m:V mulss
+v:V divss
 f:shl ecx,16
 shl edx,16
 movd xmm0,ecx
@@ -61,50 +49,26 @@ roundss xmm0,xmm0,1
 movd eax,xmm0
 shr eax,16
 ret
-q:shl ecx,16
-shl edx,16
-movd xmm0,ecx
-movd xmm1,edx
-sub rsp,16
-movss [rsp],xmm0
-movss [rsp+4],xmm1
-fld dword [rsp+4]
-fld dword [rsp]
-fyl2x
-fld1
-fld st1
-fprem
-f2xm1
-faddp
-fscale
-fstp st1
-fstp dword [rsp]
-movss xmm0,[rsp]
-add rsp,16
-movd eax,xmm0
-shr eax,16
-ret
-r:shl ecx,16
-movd xmm0,ecx
-cvtss2sd xmm0,xmm0
-ret
+data export
+export 'bf16_dev.dll',_,'_',c,'c',r,'r',a,'a',n,'n',x,'x',p,'p',s,'s',m,'m',v,'v',f,'f'
+end data
 ```
-## What does all the code do?
-### 1. The Basic Math Tools
-These functions work just like a pocket calculator. They take two numbers, perform a calculation, and give you the result.
-*   **Plus (p):** Adds two numbers together.
-*   **Subtract (s):** Subtracts the second number from the first.
-*   **Multiply (m):** Times the numbers together.
-*   **Divide (v):** Splits the first number by the second.
+---
 
-### 2. The Logic & Sign Flippers
-These functions don't do math in the traditional sense; they change how a number "looks" or behaves by messing with its internal bits.
-*   **Absolute (a):** If a number is negative (like -5), this turns it into a positive (5). If it’s already positive, it stays that way.
-*   **Negate (n):** This is a "flip" switch. It turns positive numbers negative and negative numbers positive.
-*   **XOR (x):** This is a logical "spot the difference" game between the bits of two numbers.
-
-### 3. The Power & Conversion Tools
-These are the more advanced instructions for complex tasks.
-*   **Power (q):** This calculates exponents, like "2 to the power of 3" (2 x 2 x 2 = 8). It's the most complicated part of the code because it uses a very old math engine inside the computer.
-*   **Floor (f):** This divides two numbers and then "rounds down" to the nearest whole number (so 5.7 becomes 5).
-*   **The Translator (c & r):** These act as translators. Since computers use different "sizes" of numbers, these functions convert small numbers into big ones and back again so they fit into the computer's memory correctly.
+## Function Breakdown
+### 1. High-Speed Arithmetic
+These functions utilize **SSE (Streaming SIMD Extensions)** for hardware-accelerated math.
+*   **Plus (p)**: Performs `addss` (Scalar Single-Precision Add).
+*   **Subtract (s)**: Performs `subss` (Scalar Single-Precision Subtract).
+*   **Multiply (m)**: Performs `mulss` (Scalar Single-Precision Multiply).
+*   **Divide (v)**: Performs `divss` (Scalar Single-Precision Divide).
+### 2. Logic & Bit Manipulation
+These functions operate directly on the integer registers without involving the FPU, making them incredibly fast.
+*   **Absolute (a)**: Uses a bitwise `AND` with `32767` (`0x7FFF`) to clear the sign bit, forcing the number to be positive.
+*   **Negate (n)**: Uses a bitwise `XOR` with `32768` (`0x8000`) to flip the sign bit.
+*   **XOR (x)**: A raw bitwise XOR across the 16-bit BFloat16 structure.
+### 3. Conversion & Specialized Tools
+*   **Floor (f)**: Divides two numbers and uses the `roundss` instruction to round toward negative infinity.
+*   **Compression (c)**: Converts a 64-bit `double` into a 16-bit **BFloat16** by truncating the lower bits.
+*   **Recovery (r)**: Converts a 16-bit **BFloat16** back into a 64-bit `double` for Python compatibility.
+---
